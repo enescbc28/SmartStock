@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartStock-AI | Satış Tahmin Sistemi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <header>
+        <h1>SmartStock-AI</h1>
+        <p>Satış Tahmin Sistemi</p>
+    </header>
+
+    <main>
+        <section class="filter-section">
+            <h2>Satış Tahmin Sorgusu</h2>
+
+            <div class="form-group">
+                <label for="store">Mağaza Seçimi</label>
+                <select id="store">
+                    <option value="">Mağaza seçiniz</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="product">Ürün Seçimi</label>
+                <select id="product" disabled>
+                    <option value="">Önce mağaza seçiniz</option>
+                </select>
+            </div>
+
+            <div class="date-container">
+                <div class="form-group">
+                    <label for="start-date">Başlangıç Tarihi</label>
+                    <input type="date" id="start-date">
+                </div>
+
+                <div class="form-group">
+                    <label for="end-date">Bitiş Tarihi</label>
+                    <input type="date" id="end-date">
+                </div>
+            </div>
+
+            <button id="forecast-button">Tahminleri Getir</button>
+            <p id="message" role="status"></p>
+        </section>
+
+        <section class="results-section">
+            <h2>Tahmin Özeti</h2>
+
+            <div class="summary-container">
+                <div class="summary-card">
+                    <p>Toplam Tahmini Satış</p>
+                    <h3 id="total-sales">-</h3>
+                </div>
+
+                <div class="summary-card">
+                    <p>Günlük Ortalama</p>
+                    <h3 id="average-sales">-</h3>
+                </div>
+
+                <div class="summary-card">
+                    <p>En Yüksek Tahmin</p>
+                    <h3 id="max-sales">-</h3>
+                </div>
+
+                <div class="summary-card">
+                    <p>En Düşük Tahmin</p>
+                    <h3 id="min-sales">-</h3>
+                </div>
+            </div>
+        </section>
+
+        <section class="chart-section">
+            <h2>Satış Tahmin Grafiği</h2>
+
+            <div class="chart-container">
+                <canvas id="forecast-chart"></canvas>
+            </div>
+        </section>
+
+        <section class="results-section">
+            <div class="results-header">
+                <h2>Tahmin Sonuçları</h2>
+                <button id="download-button" disabled>CSV İndir</button>
+            </div>
+
+            <div id="results">
+                <p>Henüz bir tahmin sorgusu yapılmadı.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>SmartStock-AI | Satış Tahmin Sistemi</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
