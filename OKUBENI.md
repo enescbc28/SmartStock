@@ -28,6 +28,7 @@ Kullanıcı mağaza, ürün ve tarih aralığı seçerek 91 güne kadar olan sat
 - Chart.js
 - Docker
 - Docker Compose
+- Postman
 
 ## Veri Seti
 
@@ -140,6 +141,8 @@ SmartStock-AI/
 ├── data/
 │   └── raw/
 │       └── train.csv
+├── postman/
+│   └── SmartStock.postman_collection.json
 ├── sql/
 │   ├── schema.sql
 │   └── import_data.sql
@@ -498,13 +501,84 @@ Tahmin grafiklerinin oluşturulması için Chart.js kullanılmaktadır. Chart.js
 
 ## API Endpointleri
 
-| Endpoint | Açıklama |
-|---|---|
-| /api/health | API durum kontrolü |
-| /api/forecast-period | Tahmin tarih aralığı |
-| /api/stores | Mağazaların listelenmesi |
-| /api/products | Seçilen mağazanın ürünleri |
-| /api/forecasts | Satış tahminlerinin getirilmesi |
+| Endpoint | HTTP Metodu | Açıklama |
+|---|---|---|
+| /api/health | GET | API durum kontrolü |
+| /api/forecast-period | GET | Tahmin tarih aralığı |
+| /api/stores | GET | Mağazaların listelenmesi |
+| /api/products | GET | Seçilen mağazanın ürünleri |
+| /api/forecasts | GET | Satış tahminlerinin getirilmesi |
+
+Örnek API isteği:
+
+```text
+http://127.0.0.1:5000/api/forecasts?store_id=1&product_id=3&start_date=2018-01-01&end_date=2018-01-10
+```
+
+Bu istek birinci mağazanın üçüncü ürününe ait 10 günlük satış tahminini getirir.
+
+## Postman ile API Testleri
+
+REST API, Postman kullanılarak web arayüzünden bağımsız olarak test edilmiştir.
+
+Proje kapsamında 5 pozitif ve 4 negatif olmak üzere toplam 9 test senaryosu hazırlanmıştır.
+
+HTTP durum kodlarının, döndürülen verilerin, mağaza ve ürün numaralarının, tahmin tarihlerinin, tahmin değerlerinin ve hata mesajlarının doğrulanması için otomatik test kodları oluşturulmuştur.
+
+### Test Senaryoları
+
+| Test | Beklenen HTTP Durum Kodu | Kontrol Sayısı |
+|---|---:|---:|
+| API durum kontrolü | 200 | 2 |
+| Tahmin dönemi | 200 | 3 |
+| Mağazaların getirilmesi | 200 | 3 |
+| Ürünlerin getirilmesi | 200 | 3 |
+| Satış tahminlerinin getirilmesi | 200 | 7 |
+| Geçersiz mağaza numarası | 400 | 2 |
+| Geçersiz ürün numarası | 400 | 2 |
+| Geçersiz tarih sıralaması | 400 | 2 |
+| Tahmin dönemi dışındaki tarih | 400 | 2 |
+| Toplam | | 26 |
+
+Pozitif testlerde geçerli API isteklerinin beklenen verileri döndürmesi kontrol edilmektedir.
+
+Negatif testlerde hatalı parametrelerin API tarafından reddedilmesi ve uygun hata mesajlarının döndürülmesi kontrol edilmektedir.
+
+Negatif testlerde HTTP 400 durum kodunun alınması beklenen bir sonuçtur. Otomatik kontroller başarılı olduğu sürece bu durum testin başarısız olduğu anlamına gelmez.
+
+### Postman Testlerinin Çalıştırılması
+
+1. Uygulamayı Docker Compose veya lokal kurulum yöntemi ile başlatın.
+2. Postman uygulamasını açın.
+3. Import seçeneğine tıklayın.
+4. `postman/SmartStock.postman_collection.json` dosyasını içe aktarın.
+5. SmartStock koleksiyonunu seçin.
+6. Collection Runner ekranını açın.
+7. Dokuz isteğin tamamını seçerek koleksiyonu çalıştırın.
+
+API aşağıdaki adreste çalışıyor olmalıdır:
+
+http://127.0.0.1:5000
+
+Postman koleksiyon dosyası proje içerisinde aşağıdaki konumda bulunmaktadır:
+
+```text
+postman/SmartStock.postman_collection.json
+```
+
+Koleksiyon dosyası API isteklerini, sorgu parametrelerini ve otomatik test kodlarını içermektedir.
+
+### Beklenen Test Sonuçları
+
+- Toplam API test senaryosu: 9
+- Pozitif test senaryosu: 5
+- Negatif test senaryosu: 4
+- Toplam otomatik kontrol: 26
+- Beklenen başarılı kontrol: 26
+- Beklenen başarısız kontrol: 0
+- Beklenen başarı oranı: %100
+
+Testler mevcut veri setine, mağaza ve ürün sayılarına ve tahmin dönemine göre hazırlanmıştır. Bu bilgiler değiştiğinde ilgili testlerin beklenen değerleri de güncellenmelidir.
 
 ## Gelecekte Yapılabilecek Geliştirmeler
 

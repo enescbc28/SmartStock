@@ -28,6 +28,7 @@ Users can select a store, product, and date range to view sales forecasts for up
 - Chart.js
 - Docker
 - Docker Compose
+- Postman
 
 ## Dataset
 
@@ -140,6 +141,8 @@ SmartStock-AI/
 ├── data/
 │   └── raw/
 │       └── train.csv
+├── postman/
+│   └── SmartStock.postman_collection.json
 ├── sql/
 │   ├── schema.sql
 │   └── import_data.sql
@@ -498,13 +501,84 @@ The application uses Chart.js for forecast visualization. An internet connection
 
 ## API Endpoints
 
-| Endpoint | Description |
-|---|---|
-| /api/health | API health check |
-| /api/forecast-period | Available forecast date range |
-| /api/stores | List of stores |
-| /api/products | Products available in the selected store |
-| /api/forecasts | Retrieve sales forecasts |
+| Endpoint | Method | Description |
+|---|---|---|
+| /api/health | GET | API health check |
+| /api/forecast-period | GET | Available forecast date range |
+| /api/stores | GET | List of stores |
+| /api/products | GET | Products available in the selected store |
+| /api/forecasts | GET | Retrieve sales forecasts |
+
+Example API request:
+
+```text
+http://127.0.0.1:5000/api/forecasts?store_id=1&product_id=3&start_date=2018-01-01&end_date=2018-01-10
+```
+
+This request retrieves ten days of sales forecasts for product 3 in store 1.
+
+## API Testing with Postman
+
+The REST API was tested independently of the web interface using Postman.
+
+A total of 9 test scenarios were prepared, including 5 positive scenarios and 4 negative scenarios.
+
+Automated tests were created to validate HTTP status codes, response data, store and product IDs, forecast dates, predicted quantities, and error messages.
+
+### Test Scenarios
+
+| Test | Expected HTTP Status | Assertions |
+|---|---:|---:|
+| Health Check | 200 | 2 |
+| Forecast Period | 200 | 3 |
+| Get Stores | 200 | 3 |
+| Get Products | 200 | 3 |
+| Get Forecasts | 200 | 7 |
+| Invalid Store | 400 | 2 |
+| Invalid Product | 400 | 2 |
+| Invalid Date Range | 400 | 2 |
+| Out of Range Date | 400 | 2 |
+| Total | | 26 |
+
+Positive tests verify that valid requests return the expected data.
+
+Negative tests verify that invalid requests are rejected with the appropriate HTTP status code and error message.
+
+An HTTP 400 response is the expected result for the negative test scenarios and does not indicate a failed test when the assertions pass.
+
+### Running the Postman Tests
+
+1. Start the application using Docker Compose or the local installation method.
+2. Open Postman.
+3. Select Import.
+4. Import the `postman/SmartStock.postman_collection.json` file.
+5. Select the SmartStock collection.
+6. Open Collection Runner.
+7. Select all nine requests and run the collection.
+
+The API must be running at:
+
+http://127.0.0.1:5000
+
+The Postman collection is available in the following directory:
+
+```text
+postman/SmartStock.postman_collection.json
+```
+
+The collection contains the API requests, query parameters, and automated test scripts.
+
+### Expected Test Results
+
+- Total API test scenarios: 9
+- Positive test scenarios: 5
+- Negative test scenarios: 4
+- Total automated assertions: 26
+- Expected passed assertions: 26
+- Expected failed assertions: 0
+- Expected success rate: 100%
+
+The tests are designed for the current dataset, store and product counts, and forecast period. If these values change, the related test expectations should also be updated.
 
 ## Future Improvements
 

@@ -1,0 +1,513 @@
+{
+  "info": {
+    "_postman_id": "ea7a4f6b-0d48-4429-92dc-0f23e59cb784",
+    "name": "SmartStock",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60911489",
+    "_collection_link": "https://go.postman.co/collection/60911489-ea7a4f6b-0d48-4429-92dc-0f23e59cb784?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"API is running\", function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.message).to.eql(\"SmartStock-AI API is running!\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5000/api/health",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "health"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Forecast Period",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Forecast start date is correct\", function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.forecast_start_date).to.eql(\"2018-01-01\");",
+              "});",
+              "",
+              "pm.test(\"Forecast end date is correct\", function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.forecast_end_date).to.eql(\"2018-04-01\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5000/api/forecast-period",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "forecast-period"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Stores",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Total store count is 10\", function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.stores.length).to.eql(10);",
+              "});",
+              "",
+              "pm.test(\"Store IDs are correct\", function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.stores).to.eql([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5000/api/stores",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "stores"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Products",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Total product count is 50\", function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.products.length).to.eql(50);",
+              "});",
+              "",
+              "pm.test(\"Product IDs are correct\", function () {",
+              "    const data = pm.response.json();",
+              "    const expected = Array.from({length: 50}, (_, i) => i + 1);",
+              "    pm.expect(data.products).to.eql(expected);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5000/api/products?store_id=1",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "store_id",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Forecasts",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Forecast count is 10\", function () {",
+              "    pm.expect(data.count).to.eql(10);",
+              "});",
+              "",
+              "pm.test(\"Forecast array contains 10 records\", function () {",
+              "    pm.expect(data.forecasts.length).to.eql(10);",
+              "});",
+              "",
+              "pm.test(\"Store IDs are correct\", function () {",
+              "    data.forecasts.forEach(function (item) {",
+              "        pm.expect(item.store_id).to.eql(1);",
+              "    });",
+              "});",
+              "",
+              "pm.test(\"Product IDs are correct\", function () {",
+              "    data.forecasts.forEach(function (item) {",
+              "        pm.expect(item.product_id).to.eql(3);",
+              "    });",
+              "});",
+              "",
+              "pm.test(\"Forecast dates are correct\", function () {",
+              "    const expected = Array.from({length: 10}, (_, i) =>",
+              "        \"2018-01-\" + String(i + 1).padStart(2, \"0\")",
+              "    );",
+              "",
+              "    const dates = data.forecasts.map(item => item.forecast_date);",
+              "    pm.expect(dates).to.eql(expected);",
+              "});",
+              "",
+              "pm.test(\"Predicted quantities are valid\", function () {",
+              "    data.forecasts.forEach(function (item) {",
+              "        pm.expect(item.predicted_quantity).to.be.a(\"number\");",
+              "        pm.expect(item.predicted_quantity).to.be.at.least(0);",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5000/api/forecasts?store_id=1&product_id=3&start_date=2018-01-01&end_date=2018-01-10",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "forecasts"
+          ],
+          "query": [
+            {
+              "key": "store_id",
+              "value": "1"
+            },
+            {
+              "key": "product_id",
+              "value": "3"
+            },
+            {
+              "key": "start_date",
+              "value": "2018-01-01"
+            },
+            {
+              "key": "end_date",
+              "value": "2018-01-10"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Invalid Store",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Error message is correct\", function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.error).to.eql(\"Geçerli bir store_id girilmelidir.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5000/api/products?store_id=0",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "store_id",
+              "value": "0"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Invalid Product",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Error message is correct\", function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.error).to.eql(\"Geçerli store_id, product_id, start_date ve end_date zorunludur.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5000/api/forecasts?store_id=1&product_id=0&start_date=2018-01-01&end_date=2018-01-10",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "forecasts"
+          ],
+          "query": [
+            {
+              "key": "store_id",
+              "value": "1"
+            },
+            {
+              "key": "product_id",
+              "value": "0"
+            },
+            {
+              "key": "start_date",
+              "value": "2018-01-01"
+            },
+            {
+              "key": "end_date",
+              "value": "2018-01-10"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Invalid Date Range",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Error message is correct\", function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.error).to.eql(\"Başlangıç tarihi bitiş tarihinden sonra olamaz.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5000/api/forecasts?store_id=1&product_id=3&start_date=2018-01-10&end_date=2018-01-01",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "forecasts"
+          ],
+          "query": [
+            {
+              "key": "store_id",
+              "value": "1"
+            },
+            {
+              "key": "product_id",
+              "value": "3"
+            },
+            {
+              "key": "start_date",
+              "value": "2018-01-10"
+            },
+            {
+              "key": "end_date",
+              "value": "2018-01-01"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Out of Range Date",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Error message is correct\", function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.error).to.eql(\"Seçilen tarihler tahmin döneminin dışında.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5000/api/forecasts?store_id=1&product_id=3&start_date=2017-12-31&end_date=2018-01-10",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "forecasts"
+          ],
+          "query": [
+            {
+              "key": "store_id",
+              "value": "1"
+            },
+            {
+              "key": "product_id",
+              "value": "3"
+            },
+            {
+              "key": "start_date",
+              "value": "2017-12-31"
+            },
+            {
+              "key": "end_date",
+              "value": "2018-01-10"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
