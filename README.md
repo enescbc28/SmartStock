@@ -1,3 +1,4 @@
+
 **English** | [Türkçe](OKUBENI.md)
 
 # SmartStock-AI
@@ -25,6 +26,8 @@ Users can select a store, product, and date range to view sales forecasts for up
 - CSS
 - JavaScript
 - Chart.js
+- Docker
+- Docker Compose
 
 ## Dataset
 
@@ -165,9 +168,12 @@ SmartStock-AI/
 │       ├── random_forest.py
 │       ├── ridge_model.py
 │       └── train_model.py
+├── .dockerignore
 ├── .env.example
 ├── .gitignore
 ├── database.py
+├── Dockerfile
+├── docker-compose.yml
 ├── requirements.txt
 ├── OKUBENI.md
 └── README.md
@@ -178,6 +184,10 @@ The `data/raw/train.csv` file must be downloaded and added manually.
 ## Installation and Usage
 
 The project was run using Python 3.13 and PostgreSQL 18.
+
+The project supports both local installation and Docker installation. Choose one of the following methods.
+
+## Method 1: Local Installation
 
 ### 1. Create a virtual environment
 
@@ -220,11 +230,11 @@ CREATE DATABASE smartstock_db;
 Run the following terminal commands from the project root directory:
 
 ```bash
-psql -h localhost -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/schema.sql
+psql -h localhost -p 5432 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/schema.sql
 ```
 
 ```bash
-psql -h localhost -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
+psql -h localhost -p 5432 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
 ```
 
 The PostgreSQL command-line tool (psql) must be available.
@@ -283,6 +293,197 @@ Open the following address in your browser:
 
 http://127.0.0.1:5000
 
+To stop the application, press `Ctrl+C` in the terminal.
+
+## Method 2: Installation and Usage with Docker
+
+The project can also be run using Docker and Docker Compose.
+
+Docker Compose manages two services:
+
+- db: PostgreSQL 18 database
+- app: Python 3.13 and Flask application
+
+The Dockerfile defines the application environment, while Docker Compose manages the services, network, ports, environment variables, and persistent database storage.
+
+### Requirements
+
+- Docker Desktop or Docker Engine
+- Docker Compose
+- PostgreSQL command-line tool (psql) for the initial CSV import
+- Kaggle train.csv dataset
+
+Make sure Docker is running before executing the following commands.
+
+### 1. Prepare the dataset and environment
+
+Download `train.csv` from Kaggle and place it in the `data/raw/` directory.
+
+Create a copy of `.env.example` named `.env`.
+
+```ini
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=smartstock_db
+DB_USER=postgres
+DB_PASSWORD=your_password
+```
+
+Replace `your_password` with your database password.
+
+Docker Compose automatically configures the database connection for the application container.
+
+The `.env` file is excluded from Git and the Docker image to protect database credentials.
+
+### 2. Build the Docker image
+
+Run the following commands from the project root directory:
+
+```bash
+docker compose config --quiet
+```
+
+```bash
+docker compose build
+```
+
+The application image is built using Python 3.13 and the dependencies listed in `requirements.txt`.
+
+### 3. Start the PostgreSQL container
+
+```bash
+docker compose up -d db
+```
+
+Check the container status:
+
+```bash
+docker compose ps
+```
+
+Wait until the database container becomes healthy.
+
+### 4. Create the database tables
+
+```bash
+docker compose exec -T db psql -U postgres -d smartstock_db -v ON_ERROR_STOP=1 < sql/schema.sql
+```
+
+This command creates the database tables, constraints, relationships, and indexes.
+
+To verify the database tables:
+
+```bash
+docker compose exec db psql -U postgres -d smartstock_db -c "\dt"
+```
+
+Seven database tables should be listed.
+
+### 5. Import the sales data
+
+```bash
+psql -h 127.0.0.1 -p 5433 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
+```
+
+Enter the database password configured in the `.env` file.
+
+If psql is not available in the terminal PATH, use its full installation path. For example, on macOS with PostgreSQL 18 installed using the EDB installer:
+
+```bash
+/Library/PostgreSQL/18/bin/psql -h 127.0.0.1 -p 5433 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
+```
+
+A total of 913,000 historical sales records are imported into PostgreSQL.
+
+To verify the imported data:
+
+```bash
+docker compose exec db psql -U postgres -d smartstock_db -c "SELECT COUNT(*) FROM sales;"
+```
+
+The expected result is 913000.
+
+The schema and data import scripts should only be executed during the initial setup of an empty database.
+
+### 6. Generate sales forecasts
+
+```bash
+docker compose run --rm app python -m src.models.generate_forecasts
+```
+
+This command creates a temporary application container.
+
+The machine learning model reads historical sales data from the PostgreSQL container, performs feature engineering, trains the HistGradientBoosting model, generates forecasts, and stores them back in the database.
+
+To verify the generated forecasts:
+
+```bash
+docker compose exec db psql -U postgres -d smartstock_db -c "SELECT COUNT(*) FROM sales_forecasts;"
+```
+
+The expected result after the first successful forecast generation is 45500.
+
+### 7. Start the application
+
+```bash
+docker compose up -d
+```
+
+Check the running containers:
+
+```bash
+docker compose ps
+```
+
+Both the PostgreSQL and Flask containers should be running.
+
+Open the following address in your browser:
+
+http://127.0.0.1:5000
+
+The application containers can also be monitored using Docker Desktop.
+
+### 8. Stop and restart the application
+
+Stop the application:
+
+```bash
+docker compose down
+```
+
+Restart the application:
+
+```bash
+docker compose up -d
+```
+
+The database data is preserved using a Docker volume named `postgres_data`.
+
+Database initialization, data import, and forecast generation do not need to be repeated every time the application starts.
+
+Do not use `docker compose down -v` unless you intend to delete the Docker database volume and its stored data.
+
+If the application source code or dependencies are changed, rebuild the application image:
+
+```bash
+docker compose up -d --build
+```
+
+### Docker Service Configuration
+
+| Service | Container Port | Host Port |
+|---|---:|---:|
+| PostgreSQL | 5432 | 5433 |
+| Flask | 5000 | 5000 |
+
+The application connects to PostgreSQL using the service name `db` and port `5432` through the Docker network.
+
+The Docker database is independent of the local PostgreSQL database.
+
+Both published ports are bound to the local computer. The local and Docker versions of the Flask application should not be run simultaneously on port 5000.
+
+The Docker installation, database initialization, data import, model training, forecast generation, web application, and application restart were successfully tested on macOS.
+
 ## Application Features
 
 - Store and product selection
@@ -292,6 +493,8 @@ http://127.0.0.1:5000
 - Daily forecast tables
 - Total, average, maximum, and minimum predicted sales
 - CSV export
+
+The application uses Chart.js for forecast visualization. An internet connection is required to load Chart.js from the CDN.
 
 ## API Endpoints
 

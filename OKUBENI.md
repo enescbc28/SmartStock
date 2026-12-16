@@ -1,3 +1,4 @@
+
 [English](README.md) | **Türkçe**
 
 # SmartStock-AI
@@ -25,6 +26,8 @@ Kullanıcı mağaza, ürün ve tarih aralığı seçerek 91 güne kadar olan sat
 - CSS
 - JavaScript
 - Chart.js
+- Docker
+- Docker Compose
 
 ## Veri Seti
 
@@ -81,7 +84,7 @@ Modelin geçmiş satış verilerinden öğrenebilmesi için aşağıdaki özelli
 - Haftanın günü
 - Hafta sonu bilgisi
 - 91, 98, 105, 112 ve 364 günlük geçmiş satış değerleri
-- 7 ve 28 günlük geçmiş satış ortalamaları
+- 91 gün kaydırılmış 7 ve 28 günlük hareketli satış ortalamaları
 
 Tahmin süresi 91 gün olarak belirlenmiştir. Özellikler oluşturulurken gelecekteki gerçek satış verilerinin modele aktarılmamasına dikkat edilmiştir.
 
@@ -165,10 +168,14 @@ SmartStock-AI/
 │       ├── random_forest.py
 │       ├── ridge_model.py
 │       └── train_model.py
+├── .dockerignore
 ├── .env.example
 ├── .gitignore
 ├── database.py
+├── Dockerfile
+├── docker-compose.yml
 ├── requirements.txt
+├── OKUBENI.md
 └── README.md
 ```
 
@@ -177,6 +184,10 @@ SmartStock-AI/
 ## Kurulum ve Çalıştırma
 
 Proje Python 3.13 ve PostgreSQL 18 ortamında çalıştırılmıştır.
+
+Proje hem lokal ortamda hem de Docker kullanılarak çalıştırılabilir. Aşağıdaki iki kurulum yönteminden biri tercih edilebilir.
+
+## Yöntem 1: Lokal Kurulum
 
 ### 1. Sanal ortam oluşturma
 
@@ -219,11 +230,11 @@ CREATE DATABASE smartstock_db;
 Proje ana klasöründe aşağıdaki terminal komutlarını çalıştırın:
 
 ```bash
-psql -h localhost -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/schema.sql
+psql -h localhost -p 5432 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/schema.sql
 ```
 
 ```bash
-psql -h localhost -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
+psql -h localhost -p 5432 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
 ```
 
 Bu işlemler için PostgreSQL komut satırı aracının (psql) erişilebilir olması gerekir.
@@ -282,6 +293,197 @@ Tarayıcı üzerinden aşağıdaki adrese gidin:
 
 http://127.0.0.1:5000
 
+Uygulamayı kapatmak için terminalde `Ctrl+C` tuşlarına basın.
+
+## Yöntem 2: Docker ile Kurulum ve Çalıştırma
+
+Proje Docker ve Docker Compose kullanılarak da çalıştırılabilir.
+
+Docker Compose iki ayrı servisi yönetmektedir:
+
+- db: PostgreSQL 18 veritabanı
+- app: Python 3.13 ve Flask uygulaması
+
+Dockerfile uygulamanın çalışma ortamını tanımlarken Docker Compose servisleri, ağ bağlantısını, portları, ortam değişkenlerini ve kalıcı veritabanı depolamasını yönetmektedir.
+
+### Gereksinimler
+
+- Docker Desktop veya Docker Engine
+- Docker Compose
+- İlk CSV aktarımı için PostgreSQL komut satırı aracı (psql)
+- Kaggle train.csv veri seti
+
+Aşağıdaki komutları çalıştırmadan önce Docker'ın açık olduğundan emin olun.
+
+### 1. Veri setinin ve ortam değişkenlerinin hazırlanması
+
+Kaggle üzerinden `train.csv` dosyasını indirin ve `data/raw/` klasörüne yerleştirin.
+
+`.env.example` dosyasının bir kopyasını oluşturun ve adını `.env` olarak değiştirin.
+
+```ini
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=smartstock_db
+DB_USER=postgres
+DB_PASSWORD=your_password
+```
+
+`your_password` yerine veritabanı şifrenizi yazın.
+
+Docker Compose, uygulama container'ının veritabanı bağlantı ayarlarını otomatik olarak yapılandırır.
+
+Veritabanı bağlantı bilgilerinin korunması amacıyla `.env` dosyası GitHub deposuna ve Docker imajına dahil edilmemektedir.
+
+### 2. Docker imajının oluşturulması
+
+Proje ana klasöründe aşağıdaki komutları çalıştırın:
+
+```bash
+docker compose config --quiet
+```
+
+```bash
+docker compose build
+```
+
+Uygulama imajı Python 3.13 ve `requirements.txt` dosyasında bulunan kütüphaneler kullanılarak oluşturulur.
+
+### 3. PostgreSQL container'ının başlatılması
+
+```bash
+docker compose up -d db
+```
+
+Container durumunu kontrol edin:
+
+```bash
+docker compose ps
+```
+
+Veritabanı container'ının healthy durumuna gelmesini bekleyin.
+
+### 4. Veritabanı tablolarının oluşturulması
+
+```bash
+docker compose exec -T db psql -U postgres -d smartstock_db -v ON_ERROR_STOP=1 < sql/schema.sql
+```
+
+Bu komut veritabanı tablolarını, kısıtlamaları, ilişkileri ve indeksleri oluşturur.
+
+Oluşturulan tabloları kontrol etmek için:
+
+```bash
+docker compose exec db psql -U postgres -d smartstock_db -c "\dt"
+```
+
+Toplam 7 veritabanı tablosunun listelenmesi beklenmektedir.
+
+### 5. Satış verilerinin aktarılması
+
+```bash
+psql -h 127.0.0.1 -p 5433 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
+```
+
+`.env` dosyasında belirlenen veritabanı şifresini girin.
+
+psql komutu terminalde doğrudan erişilebilir değilse kurulumun tam dosya yolu kullanılabilir. Örneğin macOS üzerinde EDB yükleyicisi ile kurulan PostgreSQL 18 için:
+
+```bash
+/Library/PostgreSQL/18/bin/psql -h 127.0.0.1 -p 5433 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
+```
+
+Toplam 913.000 geçmiş satış kaydı PostgreSQL veritabanına aktarılır.
+
+Aktarılan satış kayıtlarını kontrol etmek için:
+
+```bash
+docker compose exec db psql -U postgres -d smartstock_db -c "SELECT COUNT(*) FROM sales;"
+```
+
+Beklenen sonuç 913000 değeridir.
+
+Tablo oluşturma ve veri aktarma scriptleri yalnızca boş bir veritabanının ilk kurulumu sırasında çalıştırılmalıdır.
+
+### 6. Satış tahminlerinin oluşturulması
+
+```bash
+docker compose run --rm app python -m src.models.generate_forecasts
+```
+
+Bu komut geçici bir uygulama container'ı oluşturur.
+
+Makine öğrenmesi modeli PostgreSQL container'ından geçmiş satış verilerini alır, özellik mühendisliği işlemlerini gerçekleştirir, HistGradientBoosting modelini eğitir ve oluşturulan tahminleri tekrar veritabanına kaydeder.
+
+Oluşturulan tahminleri kontrol etmek için:
+
+```bash
+docker compose exec db psql -U postgres -d smartstock_db -c "SELECT COUNT(*) FROM sales_forecasts;"
+```
+
+İlk başarılı tahmin üretiminden sonra beklenen sonuç 45500 değeridir.
+
+### 7. Uygulamanın çalıştırılması
+
+```bash
+docker compose up -d
+```
+
+Çalışan container'ları kontrol edin:
+
+```bash
+docker compose ps
+```
+
+PostgreSQL ve Flask container'larının çalışıyor olması gerekir.
+
+Tarayıcı üzerinden aşağıdaki adrese gidin:
+
+http://127.0.0.1:5000
+
+Uygulama container'ları Docker Desktop üzerinden de görüntülenebilir.
+
+### 8. Uygulamanın kapatılması ve yeniden başlatılması
+
+Uygulamayı kapatmak için:
+
+```bash
+docker compose down
+```
+
+Uygulamayı yeniden başlatmak için:
+
+```bash
+docker compose up -d
+```
+
+Veritabanı verileri `postgres_data` isimli Docker volume içerisinde saklanmaktadır.
+
+Uygulama her başlatıldığında tabloların yeniden oluşturulmasına, verilerin tekrar aktarılmasına veya modelin yeniden eğitilmesine gerek yoktur.
+
+Docker veritabanı volume'ünü ve içerisindeki verileri silmek istemediğiniz sürece `docker compose down -v` komutunu kullanmayın.
+
+Uygulamanın kaynak kodlarında veya kütüphanelerinde değişiklik yapıldığında Docker imajını yeniden oluşturmak için:
+
+```bash
+docker compose up -d --build
+```
+
+### Docker Servis Yapılandırması
+
+| Servis | Container Portu | Bilgisayar Portu |
+|---|---:|---:|
+| PostgreSQL | 5432 | 5433 |
+| Flask | 5000 | 5000 |
+
+Flask uygulaması Docker ağı üzerinden `db` servis adı ve `5432` portunu kullanarak PostgreSQL veritabanına bağlanmaktadır.
+
+Docker içerisindeki veritabanı lokal PostgreSQL veritabanından bağımsızdır.
+
+Dışarıya açılan iki port da lokal bilgisayar ile sınırlandırılmıştır. Lokal Flask uygulaması ile Docker içerisindeki Flask uygulaması aynı anda 5000 portunda çalıştırılmamalıdır.
+
+Docker kurulumu, veritabanı kurulumu, veri aktarımı, model eğitimi, tahmin üretimi, web uygulaması ve uygulamanın yeniden başlatılması macOS ortamında başarıyla test edilmiştir.
+
 ## Uygulama Özellikleri
 
 - Mağaza ve ürün seçimi
@@ -291,6 +493,8 @@ http://127.0.0.1:5000
 - Tablo üzerinden günlük tahminlerin incelenmesi
 - Toplam, ortalama, maksimum ve minimum satış tahmini
 - Tahminlerin CSV formatında indirilmesi
+
+Tahmin grafiklerinin oluşturulması için Chart.js kullanılmaktadır. Chart.js kütüphanesinin CDN üzerinden yüklenebilmesi için internet bağlantısı gereklidir.
 
 ## API Endpointleri
 
