@@ -63,7 +63,7 @@ def main():
     ]
 
     weekday_sales = daily_sales.groupby(
-        daily_sales.index.dayofweek
+        daily_sales.index.day_of_week
     ).mean()
 
     weekday_sales.index = [
