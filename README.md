@@ -62,6 +62,26 @@ The system consists of the following stages:
 
 The model is not retrained for every user request. Previously generated forecasts are retrieved directly from the database.
 
+## Project Diagrams
+
+### System Architecture Diagram
+
+The system architecture diagram shows the communication between the web interface, Flask API, PostgreSQL database, and machine learning components.
+
+![System Architecture](docs/architecture.png)
+
+### Database ER Diagram
+
+The Entity Relationship diagram shows the database tables, columns, data types, primary keys, foreign keys, and relationships.
+
+![Database ER Diagram](docs/er_diagram.png)
+
+### End-to-End Workflow Diagram
+
+The workflow diagram shows the entire process, from importing the dataset to displaying sales forecasts through the web interface.
+
+![End-to-End Workflow](docs/workflow.png)
+
 ## Database Structure
 
 | Table | Description |
@@ -101,9 +121,8 @@ The following methods were compared:
 
 Historical data from 2013 to 2016 was used for training. The first 91 days of 2017 were used for testing.
 
-Training samples: 730,500
-
-Testing samples: 45,500
+- Training samples: 730,500
+- Testing samples: 45,500
 
 ### Model Performance Results
 
@@ -117,7 +136,16 @@ Testing samples: 45,500
 
 Random Forest and HistGradientBoosting achieved similar prediction results. HistGradientBoosting was selected because of its shorter training time and competitive prediction performance.
 
-The selected model was retrained using all historical sales data. A total of 45,500 sales forecasts were generated for January 1, 2018 – April 1, 2018.
+### Final Forecast Generation
+
+The selected model was retrained using all historical sales data.
+
+- Training period: January 1, 2013 – December 31, 2017
+- Forecast period: January 1, 2018 – April 1, 2018
+- Forecast horizon: 91 days
+- Total forecasts: 45,500
+
+The generated forecasts are stored in the `sales_forecasts` table.
 
 ## Database Performance Analysis
 
@@ -132,7 +160,24 @@ Each query was executed five times, and the average execution times were calcula
 
 The results show that indexing significantly reduced execution times for the tested store, product, and date range queries.
 
+For the sales_forecasts table, index-based scan methods were temporarily disabled to evaluate query performance without index usage.
+
 Execution times may vary depending on hardware, query conditions, and database caching.
+
+## Web Application
+
+The web application allows users to:
+
+- Select a store.
+- Select a product.
+- Select a date range within the forecast period.
+- View daily sales forecasts.
+- Display forecasts using an interactive chart.
+- View forecast results in a table.
+- View total, average, minimum, and maximum predicted sales.
+- Download forecast results as a CSV file.
+
+The web interface communicates with the Flask REST API. Forecast results are retrieved from PostgreSQL and returned in JSON format.
 
 ## Project Structure
 
@@ -141,6 +186,10 @@ SmartStock-AI/
 ├── data/
 │   └── raw/
 │       └── train.csv
+├── docs/
+│   ├── architecture.png
+│   ├── er_diagram.png
+│   └── workflow.png
 ├── postman/
 │   └── SmartStock.postman_collection.json
 ├── sql/
@@ -192,9 +241,14 @@ The project supports both local installation and Docker installation. Choose one
 
 ## Method 1: Local Installation
 
-### 1. Create a virtual environment
+### 1. Clone the repository
 
-Run the following command in the project root directory:
+```bash
+git clone https://github.com/enescbc28/SmartStock.git
+cd SmartStock
+```
+
+### 2. Create a virtual environment
 
 ```bash
 python -m venv .venv
@@ -212,17 +266,17 @@ Windows:
 .venv\Scripts\Activate.ps1
 ```
 
-### 2. Install dependencies
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Download the dataset
+### 4. Download the dataset
 
 Download `train.csv` from Kaggle and place it in the `data/raw/` directory. Create the directory if it does not exist.
 
-### 4. Create the database
+### 5. Create the database
 
 Create an empty PostgreSQL database named `smartstock_db`.
 
@@ -242,9 +296,15 @@ psql -h localhost -p 5432 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql
 
 The PostgreSQL command-line tool (psql) must be available.
 
+On macOS, if psql is not available in PATH, the full installation path can be used:
+
+```bash
+/Library/PostgreSQL/18/bin/psql
+```
+
 These SQL files are intended for the initial setup of an empty database. Do not run them again on a database that already contains project data.
 
-### 5. Configure the database connection
+### 6. Configure the database connection
 
 Create a copy of `.env.example` and rename it to `.env`.
 
@@ -258,7 +318,7 @@ DB_PASSWORD=your_password
 
 Replace `your_password` with your PostgreSQL password.
 
-### 6. Validate and analyze the data
+### 7. Validate and analyze the data
 
 ```bash
 python -m src.data.validate_data
@@ -270,7 +330,7 @@ To display data analysis charts:
 python -m src.data.data_analysis
 ```
 
-### 7. Compare machine learning models
+### 8. Compare machine learning models
 
 ```bash
 python -m src.models.compare_models
@@ -278,7 +338,7 @@ python -m src.models.compare_models
 
 This step is optional and can be used to evaluate model performance.
 
-### 8. Generate sales forecasts
+### 9. Generate sales forecasts
 
 ```bash
 python -m src.models.generate_forecasts
@@ -286,7 +346,7 @@ python -m src.models.generate_forecasts
 
 The model is trained using historical sales data, and the generated forecasts are stored in PostgreSQL.
 
-### 9. Run the web application
+### 10. Run the web application
 
 ```bash
 python -m src.api.app
@@ -318,7 +378,14 @@ The Dockerfile defines the application environment, while Docker Compose manages
 
 Make sure Docker is running before executing the following commands.
 
-### 1. Prepare the dataset and environment
+### 1. Prepare the project
+
+Clone the repository if it has not already been downloaded.
+
+```bash
+git clone https://github.com/enescbc28/SmartStock.git
+cd SmartStock
+```
 
 Download `train.csv` from Kaggle and place it in the `data/raw/` directory.
 
@@ -339,8 +406,6 @@ Docker Compose automatically configures the database connection for the applicat
 The `.env` file is excluded from Git and the Docker image to protect database credentials.
 
 ### 2. Build the Docker image
-
-Run the following commands from the project root directory:
 
 ```bash
 docker compose config --quiet
@@ -380,33 +445,33 @@ To verify the database tables:
 docker compose exec db psql -U postgres -d smartstock_db -c "\dt"
 ```
 
-Seven database tables should be listed.
+### 5. Import historical sales data
 
-### 5. Import the sales data
+Run the following command from the project root directory:
 
 ```bash
 psql -h 127.0.0.1 -p 5433 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
 ```
 
-Enter the database password configured in the `.env` file.
-
-If psql is not available in the terminal PATH, use its full installation path. For example, on macOS with PostgreSQL 18 installed using the EDB installer:
+If psql is not available in PATH on macOS:
 
 ```bash
 /Library/PostgreSQL/18/bin/psql -h 127.0.0.1 -p 5433 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
 ```
 
-A total of 913,000 historical sales records are imported into PostgreSQL.
+Enter the database password defined in the `.env` file.
 
-To verify the imported data:
+The PostgreSQL container uses port 5432 internally and port 5433 on the host machine.
+
+Verify the imported data:
 
 ```bash
 docker compose exec db psql -U postgres -d smartstock_db -c "SELECT COUNT(*) FROM sales;"
 ```
 
-The expected result is 913000.
+Expected result: 913000
 
-The schema and data import scripts should only be executed during the initial setup of an empty database.
+The schema creation and data import steps are required only for the initial setup of an empty database.
 
 ### 6. Generate sales forecasts
 
@@ -414,17 +479,15 @@ The schema and data import scripts should only be executed during the initial se
 docker compose run --rm app python -m src.models.generate_forecasts
 ```
 
-This command creates a temporary application container.
+This command runs the machine learning process inside a temporary application container and stores the generated forecasts in PostgreSQL.
 
-The machine learning model reads historical sales data from the PostgreSQL container, performs feature engineering, trains the HistGradientBoosting model, generates forecasts, and stores them back in the database.
-
-To verify the generated forecasts:
+Verify the generated forecasts:
 
 ```bash
 docker compose exec db psql -U postgres -d smartstock_db -c "SELECT COUNT(*) FROM sales_forecasts;"
 ```
 
-The expected result after the first successful forecast generation is 45500.
+Expected result after the first successful forecast generation: 45500
 
 ### 7. Start the application
 
@@ -438,94 +501,94 @@ Check the running containers:
 docker compose ps
 ```
 
-Both the PostgreSQL and Flask containers should be running.
-
-Open the following address in your browser:
+Open the web application:
 
 http://127.0.0.1:5000
 
-The application containers can also be monitored using Docker Desktop.
+API health check:
+
+http://127.0.0.1:5000/api/health
 
 ### 8. Stop and restart the application
 
-Stop the application:
+To stop and remove the containers:
 
 ```bash
 docker compose down
 ```
 
-Restart the application:
+To start the application again:
 
 ```bash
 docker compose up -d
 ```
 
-The database data is preserved using a Docker volume named `postgres_data`.
+The PostgreSQL data is preserved using a named Docker volume. Historical sales and generated forecasts do not need to be imported or generated again after a normal restart.
 
-Database initialization, data import, and forecast generation do not need to be repeated every time the application starts.
+Do not use `docker compose down -v` unless you intend to delete the stored Docker database data.
 
-Do not use `docker compose down -v` unless you intend to delete the Docker database volume and its stored data.
-
-If the application source code or dependencies are changed, rebuild the application image:
+### 9. Rebuild after source code changes
 
 ```bash
 docker compose up -d --build
 ```
 
-### Docker Service Configuration
+### 10. View application logs
 
-| Service | Container Port | Host Port |
-|---|---:|---:|
-| PostgreSQL | 5432 | 5433 |
-| Flask | 5000 | 5000 |
-
-The application connects to PostgreSQL using the service name `db` and port `5432` through the Docker network.
-
-The Docker database is independent of the local PostgreSQL database.
-
-Both published ports are bound to the local computer. The local and Docker versions of the Flask application should not be run simultaneously on port 5000.
-
-The Docker installation, database initialization, data import, model training, forecast generation, web application, and application restart were successfully tested on macOS.
-
-## Application Features
-
-- Store and product selection
-- Date range selection
-- Sales forecasting for up to 91 days
-- Interactive forecast charts
-- Daily forecast tables
-- Total, average, maximum, and minimum predicted sales
-- CSV export
-
-The application uses Chart.js for forecast visualization. An internet connection is required to load Chart.js from the CDN.
-
-## API Endpoints
-
-| Endpoint | Method | Description |
-|---|---|---|
-| /api/health | GET | API health check |
-| /api/forecast-period | GET | Available forecast date range |
-| /api/stores | GET | List of stores |
-| /api/products | GET | Products available in the selected store |
-| /api/forecasts | GET | Retrieve sales forecasts |
-
-Example API request:
-
-```text
-http://127.0.0.1:5000/api/forecasts?store_id=1&product_id=3&start_date=2018-01-01&end_date=2018-01-10
+```bash
+docker compose logs app
 ```
 
-This request retrieves ten days of sales forecasts for product 3 in store 1.
+### Docker Port Configuration
+
+| Service | Host Port | Container Port |
+|---|---:|---:|
+| Flask | 5000 | 5000 |
+| PostgreSQL | 5433 | 5432 |
+
+The Docker installation was tested on macOS.
+
+Do not run the local Flask application and Docker Flask application on port 5000 at the same time.
+
+The web interface uses Chart.js through a CDN, so an internet connection is required to load the chart library.
+
+## REST API Endpoints
+
+Base URL:
+
+http://127.0.0.1:5000
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /api/health | Checks whether the API is running |
+| GET | /api/forecast-period | Returns the available forecast period |
+| GET | /api/stores | Returns available stores |
+| GET | /api/products?store_id=1 | Returns products for the selected store |
+| GET | /api/forecasts | Returns forecasts for the selected parameters |
+
+### Example Forecast Request
+
+```text
+GET /api/forecasts?store_id=1&product_id=3&start_date=2018-01-01&end_date=2018-01-10
+```
+
+The API validates store IDs, product IDs, date formats, date ranges, and the available forecast period.
+
+Valid requests return forecast results in JSON format.
+
+Invalid requests return an appropriate HTTP status code and error message.
 
 ## API Testing with Postman
 
-The REST API was tested independently of the web interface using Postman.
+The REST API was tested using Postman independently of the web interface.
 
-A total of 9 test scenarios were prepared, including 5 positive scenarios and 4 negative scenarios.
+Both successful and invalid requests were tested.
 
-Automated tests were created to validate HTTP status codes, response data, store and product IDs, forecast dates, predicted quantities, and error messages.
+The Postman collection is included in the repository:
 
-### Test Scenarios
+[SmartStock Postman Collection](postman/SmartStock.postman_collection.json)
+
+### Test Cases
 
 | Test | Expected HTTP Status | Assertions |
 |---|---:|---:|
@@ -538,60 +601,53 @@ Automated tests were created to validate HTTP status codes, response data, store
 | Invalid Product | 400 | 2 |
 | Invalid Date Range | 400 | 2 |
 | Out of Range Date | 400 | 2 |
-| Total | | 26 |
 
-Positive tests verify that valid requests return the expected data.
+### Test Coverage
 
-Negative tests verify that invalid requests are rejected with the appropriate HTTP status code and error message.
-
-An HTTP 400 response is the expected result for the negative test scenarios and does not indicate a failed test when the assertions pass.
+- HTTP status codes
+- JSON response structure
+- Store and product lists
+- Forecast period
+- Number of returned forecasts
+- Forecast dates
+- Non-negative forecast values
+- Invalid request parameters
+- Error messages
 
 ### Running the Postman Tests
 
-1. Start the application using Docker Compose or the local installation method.
+1. Start the Flask application locally or with Docker.
 2. Open Postman.
-3. Select Import.
-4. Import the `postman/SmartStock.postman_collection.json` file.
-5. Select the SmartStock collection.
-6. Open Collection Runner.
-7. Select all nine requests and run the collection.
+3. Import `postman/SmartStock.postman_collection.json`.
+4. Select the SmartStock collection.
+5. Open the Collection Runner.
+6. Run all requests.
 
-The API must be running at:
+Expected results:
 
-http://127.0.0.1:5000
+- Total requests: 9
+- Positive test cases: 5
+- Negative test cases: 4
+- Total assertions: 26
+- Passed assertions: 26
+- Failed assertions: 0
 
-The Postman collection is available in the following directory:
-
-```text
-postman/SmartStock.postman_collection.json
-```
-
-The collection contains the API requests, query parameters, and automated test scripts.
-
-### Expected Test Results
-
-- Total API test scenarios: 9
-- Positive test scenarios: 5
-- Negative test scenarios: 4
-- Total automated assertions: 26
-- Expected passed assertions: 26
-- Expected failed assertions: 0
-- Expected success rate: 100%
-
-The tests are designed for the current dataset, store and product counts, and forecast period. If these values change, the related test expectations should also be updated.
+These tests verify API functionality and input validation. Machine learning accuracy is evaluated separately using regression metrics.
 
 ## Future Improvements
 
-- Support for different datasets
-- Support for different numbers of stores and products
-- Dynamic training and testing date ranges
-- Extending the forecast horizon to six months or one year
-- Automatic model updates when new sales data becomes available
+- Supporting dynamic forecast horizons.
+- Generating six-month and one-year forecasts.
+- Supporting newly added stores and products.
+- Automatically updating models with new historical sales data.
+- Improving database constraints and relationships.
+- Adding authentication and authorization.
+- Improving model monitoring and deployment.
 
 ## Developer
 
 Enes Cebeci
 
-Biruni University – Software Engineering
+Software Engineering Student
 
-Database Management Systems Course Project
+Biruni University

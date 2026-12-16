@@ -3,13 +3,13 @@
 
 # SmartStock-AI
 
-## Projenin Amacı
+## Proje Hakkında
 
-SmartStock-AI, geçmiş satış verilerini kullanarak gelecekteki ürün satış miktarlarını tahmin eden bir makine öğrenmesi projesidir.
+SmartStock-AI, geçmiş satış verilerini kullanarak gelecekteki ürün satışlarını tahmin eden bir makine öğrenmesi projesidir.
 
-Projenin amacı, veritabanı ve makine öğrenmesi sistemlerinin çift yönlü entegrasyonunu sağlamaktır. PostgreSQL üzerinden alınan satış verileri işlenerek makine öğrenmesi modelleri eğitilir. Oluşturulan tahminler tekrar veritabanına kaydedilir ve web arayüzü üzerinden kullanıcıya sunulur.
+Projenin temel amacı, ilişkisel veritabanı ile makine öğrenmesi modelleri arasında çift yönlü entegrasyon sağlamaktır. Geçmiş satış verileri PostgreSQL veritabanından alınmakta, işlenmekte ve makine öğrenmesi modellerinin eğitiminde kullanılmaktadır. Üretilen tahminler tekrar veritabanına kaydedilmekte ve web arayüzü üzerinden kullanıcıya sunulmaktadır.
 
-Kullanıcı mağaza, ürün ve tarih aralığı seçerek 91 güne kadar olan satış tahminlerini görüntüleyebilir.
+Kullanıcılar mağaza, ürün ve tarih aralığı seçerek 91 güne kadar satış tahminlerini görüntüleyebilmektedir.
 
 ## Kullanılan Teknolojiler
 
@@ -40,27 +40,47 @@ Veri setinin özellikleri:
 - 10 mağaza
 - 50 ürün
 - 500 mağaza-ürün kombinasyonu
-- 1 Ocak 2013 – 31 Aralık 2017 tarih aralığı
+- Tarih aralığı: 1 Ocak 2013 – 31 Aralık 2017
 
 Veri seti bağlantısı:
 
 https://www.kaggle.com/competitions/demand-forecasting-kernels-only/data
 
-Veri seti GitHub deposuna dahil edilmemiştir. Kaggle üzerinden indirilen `train.csv` dosyası `data/raw/` klasörüne yerleştirilmelidir.
+Veri seti GitHub deposuna dahil edilmemiştir. Kaggle üzerinden `train.csv` dosyası indirilerek `data/raw/` klasörüne yerleştirilmelidir.
 
 ## Sistem Mimarisi
 
 Sistem aşağıdaki aşamalardan oluşmaktadır:
 
-1. Satış verilerinin PostgreSQL veritabanına aktarılması.
-2. Verilerin Python ile veritabanından alınması.
-3. Veri analizi ve özellik mühendisliği işlemlerinin yapılması.
+1. Geçmiş satış verilerinin PostgreSQL veritabanına aktarılması.
+2. Python kullanılarak verilerin veritabanından alınması.
+3. Veri analizi ve özellik mühendisliği işlemlerinin gerçekleştirilmesi.
 4. Makine öğrenmesi modellerinin eğitilmesi ve karşılaştırılması.
-5. Gelecekteki satış tahminlerinin oluşturulması.
-6. Tahminlerin PostgreSQL veritabanına kaydedilmesi.
-7. Flask API üzerinden tahminlerin web arayüzüne aktarılması.
+5. Gelecekteki satış tahminlerinin üretilmesi.
+6. Üretilen tahminlerin PostgreSQL veritabanına kaydedilmesi.
+7. Tahminlerin Flask API ve web arayüzü üzerinden kullanıcıya sunulması.
 
-Kullanıcının yaptığı her sorguda model yeniden eğitilmez. Daha önce oluşturulan tahminler doğrudan veritabanından alınır.
+Her kullanıcı isteğinde model yeniden eğitilmemektedir. Önceden üretilen tahminler doğrudan veritabanından alınmaktadır.
+
+## Proje Diyagramları
+
+### Sistem Mimari Diyagramı
+
+Sistem mimari diyagramı, web arayüzü, Flask API, PostgreSQL veritabanı ve makine öğrenmesi bileşenleri arasındaki iletişimi göstermektedir.
+
+![Sistem Mimarisi](docs/architecture.png)
+
+### Veritabanı ER Diyagramı
+
+ER diyagramı, veritabanında bulunan tabloları, sütunları, veri tiplerini, birincil anahtarları, yabancı anahtarları ve tablolar arasındaki ilişkileri göstermektedir.
+
+![Veritabanı ER Diyagramı](docs/er_diagram.png)
+
+### Uçtan Uca İş Akışı Diyagramı
+
+İş akışı diyagramı, veri setinin sisteme aktarılmasından satış tahminlerinin web arayüzünde gösterilmesine kadar gerçekleştirilen işlemleri göstermektedir.
+
+![Uçtan Uca İş Akışı](docs/workflow.png)
 
 ## Veritabanı Yapısı
 
@@ -71,27 +91,27 @@ Kullanıcının yaptığı her sorguda model yeniden eğitilmez. Daha önce olu�
 | products | Ürün bilgileri |
 | sales | Düzenlenmiş geçmiş satış verileri |
 | datasets | Veri seti bilgileri |
-| model_runs | Model çalıştırma bilgileri |
-| sales_forecasts | Oluşturulan satış tahminleri |
+| model_runs | Model çalışma bilgileri |
+| sales_forecasts | Üretilen satış tahminleri |
 
-Veritabanında Primary Key, Foreign Key, UNIQUE kısıtlamaları ve B-tree indeksleri kullanılmıştır.
+Veritabanında birincil anahtarlar, yabancı anahtarlar, benzersizlik kısıtlamaları ve B-tree indeksleri kullanılmaktadır.
 
 ## Özellik Mühendisliği
 
-Modelin geçmiş satış verilerinden öğrenebilmesi için aşağıdaki özellikler oluşturulmuştur:
+Makine öğrenmesi modellerinin eğitiminde aşağıdaki özellikler kullanılmaktadır:
 
 - Mağaza ve ürün bilgileri
 - Ay ve gün bilgileri
 - Haftanın günü
 - Hafta sonu bilgisi
 - 91, 98, 105, 112 ve 364 günlük geçmiş satış değerleri
-- 91 gün kaydırılmış 7 ve 28 günlük hareketli satış ortalamaları
+- Kaydırılmış 7 ve 28 günlük hareketli satış ortalamaları
 
-Tahmin süresi 91 gün olarak belirlenmiştir. Özellikler oluşturulurken gelecekteki gerçek satış verilerinin modele aktarılmamasına dikkat edilmiştir.
+Tahmin ufku 91 gün olarak belirlenmiştir. Gelecekteki satış bilgilerinin model eğitimine sızmasını önlemek amacıyla özellikler geçmiş veriler kullanılarak oluşturulmuştur.
 
 ## Makine Öğrenmesi Modelleri
 
-Proje kapsamında aşağıdaki yöntemler karşılaştırılmıştır:
+Projede aşağıdaki yöntemler karşılaştırılmıştır:
 
 - Baseline
 - Decision Tree Regressor
@@ -99,11 +119,10 @@ Proje kapsamında aşağıdaki yöntemler karşılaştırılmıştır:
 - Ridge Regression
 - HistGradientBoostingRegressor
 
-Model karşılaştırmasında 2013–2016 yıllarındaki veriler eğitim, 2017 yılının ilk 91 günlük verileri test amacıyla kullanılmıştır.
+2013–2016 yılları arasındaki geçmiş satış verileri eğitim için, 2017 yılının ilk 91 günlük verileri ise test için kullanılmıştır.
 
-Eğitim veri sayısı: 730.500
-
-Test veri sayısı: 45.500
+- Eğitim veri sayısı: 730.500
+- Test veri sayısı: 45.500
 
 ### Model Performans Sonuçları
 
@@ -115,9 +134,18 @@ Test veri sayısı: 45.500
 | Ridge Regression | 7.50 | 9.38 | 16.28 | 0.8479 |
 | HistGradientBoosting | 6.08 | 7.85 | 13.21 | 0.8934 |
 
-Random Forest ve HistGradientBoosting modelleri birbirine yakın sonuçlar vermiştir. Eğitim süresinin daha kısa olması ve başarılı tahmin sonuçları nedeniyle HistGradientBoosting modeli tercih edilmiştir.
+Random Forest ve HistGradientBoosting modelleri birbirine yakın tahmin sonuçları elde etmiştir. Daha kısa eğitim süresi ve başarılı tahmin performansı nedeniyle HistGradientBoosting modeli tercih edilmiştir.
 
-Seçilen model tüm geçmiş satış verileriyle yeniden eğitilerek 1 Ocak 2018 – 1 Nisan 2018 tarihleri arasında toplam 45.500 satış tahmini oluşturulmuştur.
+### Nihai Satış Tahminlerinin Üretilmesi
+
+Seçilen model tüm geçmiş satış verileri kullanılarak yeniden eğitilmiştir.
+
+- Eğitim dönemi: 1 Ocak 2013 – 31 Aralık 2017
+- Tahmin dönemi: 1 Ocak 2018 – 1 Nisan 2018
+- Tahmin ufku: 91 gün
+- Toplam tahmin sayısı: 45.500
+
+Üretilen tahminler `sales_forecasts` tablosuna kaydedilmiştir.
 
 ## Veritabanı Performans Analizi
 
@@ -132,7 +160,24 @@ Her sorgu beş kez çalıştırılarak ortalama süreler hesaplanmıştır.
 
 Elde edilen sonuçlar, test edilen mağaza, ürün ve tarih aralığı sorgularında indeks kullanımının sorgu süresini önemli ölçüde azalttığını göstermektedir.
 
+sales_forecasts tablosunda indeks kullanılmadan gerçekleştirilen sorgu performansını ölçmek için indeks tabanlı tarama yöntemleri geçici olarak devre dışı bırakılmıştır.
+
 Bu süreler kullanılan bilgisayara, sorguya ve veritabanı önbelleğinin durumuna göre değişebilir.
+
+## Web Uygulaması
+
+Web uygulaması üzerinden kullanıcılar aşağıdaki işlemleri gerçekleştirebilmektedir:
+
+- Mağaza seçimi.
+- Ürün seçimi.
+- Tahmin dönemi içerisinde tarih aralığı seçimi.
+- Günlük satış tahminlerinin görüntülenmesi.
+- Tahminlerin grafik üzerinde gösterilmesi.
+- Tahmin sonuçlarının tablo üzerinde görüntülenmesi.
+- Toplam, ortalama, minimum ve maksimum tahmin değerlerinin görüntülenmesi.
+- Tahmin sonuçlarının CSV formatında indirilmesi.
+
+Web arayüzü Flask REST API ile iletişim kurmaktadır. Tahmin sonuçları PostgreSQL veritabanından alınmakta ve JSON formatında web arayüzüne gönderilmektedir.
 
 ## Proje Klasör Yapısı
 
@@ -141,6 +186,10 @@ SmartStock-AI/
 ├── data/
 │   └── raw/
 │       └── train.csv
+├── docs/
+│   ├── architecture.png
+│   ├── er_diagram.png
+│   └── workflow.png
 ├── postman/
 │   └── SmartStock.postman_collection.json
 ├── sql/
@@ -192,9 +241,14 @@ Proje hem lokal ortamda hem de Docker kullanılarak çalıştırılabilir. Aşa�
 
 ## Yöntem 1: Lokal Kurulum
 
-### 1. Sanal ortam oluşturma
+### 1. Projenin indirilmesi
 
-Proje klasöründe aşağıdaki komutu çalıştırın:
+```bash
+git clone https://github.com/enescbc28/SmartStock.git
+cd SmartStock
+```
+
+### 2. Sanal ortam oluşturma
 
 ```bash
 python -m venv .venv
@@ -212,19 +266,19 @@ Windows:
 .venv\Scripts\Activate.ps1
 ```
 
-### 2. Gerekli kütüphanelerin kurulması
+### 3. Gerekli kütüphanelerin kurulması
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Veri setinin indirilmesi
+### 4. Veri setinin indirilmesi
 
 Kaggle üzerinden `train.csv` dosyasını indirin ve `data/raw/` klasörüne yerleştirin. Klasör mevcut değilse oluşturun.
 
-### 4. Veritabanının oluşturulması
+### 5. Veritabanının oluşturulması
 
-PostgreSQL üzerinde boş bir `smartstock_db` veritabanı oluşturun.
+PostgreSQL üzerinde `smartstock_db` isimli boş bir veritabanı oluşturun.
 
 ```sql
 CREATE DATABASE smartstock_db;
@@ -240,11 +294,17 @@ psql -h localhost -p 5432 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql
 psql -h localhost -p 5432 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
 ```
 
-Bu işlemler için PostgreSQL komut satırı aracının (psql) erişilebilir olması gerekir.
+PostgreSQL komut satırı aracının (psql) kullanılabilir olması gerekmektedir.
 
-SQL dosyaları boş bir veritabanının ilk kurulumu için hazırlanmıştır. Mevcut verilerin bulunduğu veritabanında tekrar çalıştırılmamalıdır.
+macOS üzerinde psql PATH içerisinde bulunmuyorsa tam kurulum yolu kullanılabilir:
 
-### 5. Veritabanı bağlantısının ayarlanması
+```bash
+/Library/PostgreSQL/18/bin/psql
+```
+
+Bu SQL dosyaları boş bir veritabanının ilk kurulumu için hazırlanmıştır. Proje verilerinin bulunduğu bir veritabanında tekrar çalıştırılmamalıdır.
+
+### 6. Veritabanı bağlantısının yapılandırılması
 
 `.env.example` dosyasının bir kopyasını oluşturun ve adını `.env` olarak değiştirin.
 
@@ -256,9 +316,9 @@ DB_USER=postgres
 DB_PASSWORD=your_password
 ```
 
-Veritabanı şifrenizi ilgili alana yazın.
+`your_password` yerine PostgreSQL şifrenizi yazın.
 
-### 6. Veri kontrolü ve analizi
+### 7. Veri doğrulama ve analiz işlemleri
 
 ```bash
 python -m src.data.validate_data
@@ -270,29 +330,29 @@ Veri analizi grafiklerini görüntülemek için:
 python -m src.data.data_analysis
 ```
 
-### 7. Modellerin karşılaştırılması
+### 8. Makine öğrenmesi modellerinin karşılaştırılması
 
 ```bash
 python -m src.models.compare_models
 ```
 
-Bu adım model performanslarını incelemek için isteğe bağlı olarak çalıştırılabilir.
+Bu adım isteğe bağlıdır ve modellerin performanslarını karşılaştırmak için kullanılabilir.
 
-### 8. Satış tahminlerinin oluşturulması
+### 9. Satış tahminlerinin üretilmesi
 
 ```bash
 python -m src.models.generate_forecasts
 ```
 
-Model geçmiş satış verileriyle eğitilir ve oluşturulan tahminler PostgreSQL veritabanına kaydedilir.
+Model geçmiş satış verileri kullanılarak eğitilir ve üretilen tahminler PostgreSQL veritabanına kaydedilir.
 
-### 9. Web uygulamasının çalıştırılması
+### 10. Web uygulamasının çalıştırılması
 
 ```bash
 python -m src.api.app
 ```
 
-Tarayıcı üzerinden aşağıdaki adrese gidin:
+Tarayıcı üzerinden aşağıdaki adresi açın:
 
 http://127.0.0.1:5000
 
@@ -318,7 +378,14 @@ Dockerfile uygulamanın çalışma ortamını tanımlarken Docker Compose servis
 
 Aşağıdaki komutları çalıştırmadan önce Docker'ın açık olduğundan emin olun.
 
-### 1. Veri setinin ve ortam değişkenlerinin hazırlanması
+### 1. Projenin hazırlanması
+
+Proje daha önce indirilmediyse aşağıdaki komutları çalıştırın:
+
+```bash
+git clone https://github.com/enescbc28/SmartStock.git
+cd SmartStock
+```
 
 Kaggle üzerinden `train.csv` dosyasını indirin ve `data/raw/` klasörüne yerleştirin.
 
@@ -339,8 +406,6 @@ Docker Compose, uygulama container'ının veritabanı bağlantı ayarlarını ot
 Veritabanı bağlantı bilgilerinin korunması amacıyla `.env` dosyası GitHub deposuna ve Docker imajına dahil edilmemektedir.
 
 ### 2. Docker imajının oluşturulması
-
-Proje ana klasöründe aşağıdaki komutları çalıştırın:
 
 ```bash
 docker compose config --quiet
@@ -374,81 +439,79 @@ docker compose exec -T db psql -U postgres -d smartstock_db -v ON_ERROR_STOP=1 <
 
 Bu komut veritabanı tablolarını, kısıtlamaları, ilişkileri ve indeksleri oluşturur.
 
-Oluşturulan tabloları kontrol etmek için:
+Veritabanı tablolarını kontrol etmek için:
 
 ```bash
 docker compose exec db psql -U postgres -d smartstock_db -c "\dt"
 ```
 
-Toplam 7 veritabanı tablosunun listelenmesi beklenmektedir.
+### 5. Geçmiş satış verilerinin aktarılması
 
-### 5. Satış verilerinin aktarılması
+Proje ana klasöründe aşağıdaki komutu çalıştırın:
 
 ```bash
 psql -h 127.0.0.1 -p 5433 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
 ```
 
-`.env` dosyasında belirlenen veritabanı şifresini girin.
-
-psql komutu terminalde doğrudan erişilebilir değilse kurulumun tam dosya yolu kullanılabilir. Örneğin macOS üzerinde EDB yükleyicisi ile kurulan PostgreSQL 18 için:
+macOS üzerinde psql PATH içerisinde bulunmuyorsa:
 
 ```bash
 /Library/PostgreSQL/18/bin/psql -h 127.0.0.1 -p 5433 -U postgres -d smartstock_db -v ON_ERROR_STOP=1 -f sql/import_data.sql
 ```
 
-Toplam 913.000 geçmiş satış kaydı PostgreSQL veritabanına aktarılır.
+`.env` dosyasında tanımlanan veritabanı şifresini girin.
 
-Aktarılan satış kayıtlarını kontrol etmek için:
+PostgreSQL container içerisinde 5432, ana bilgisayar üzerinde ise 5433 portunu kullanmaktadır.
+
+Aktarılan verileri kontrol etmek için:
 
 ```bash
 docker compose exec db psql -U postgres -d smartstock_db -c "SELECT COUNT(*) FROM sales;"
 ```
 
-Beklenen sonuç 913000 değeridir.
+Beklenen sonuç: 913000
 
-Tablo oluşturma ve veri aktarma scriptleri yalnızca boş bir veritabanının ilk kurulumu sırasında çalıştırılmalıdır.
+Veritabanı tablolarının oluşturulması ve veri aktarımı işlemleri yalnızca boş bir veritabanının ilk kurulumunda gerçekleştirilmelidir.
 
-### 6. Satış tahminlerinin oluşturulması
+### 6. Satış tahminlerinin üretilmesi
 
 ```bash
 docker compose run --rm app python -m src.models.generate_forecasts
 ```
 
-Bu komut geçici bir uygulama container'ı oluşturur.
+Bu komut makine öğrenmesi işlemlerini geçici bir uygulama container'ı içerisinde çalıştırır ve üretilen tahminleri PostgreSQL veritabanına kaydeder.
 
-Makine öğrenmesi modeli PostgreSQL container'ından geçmiş satış verilerini alır, özellik mühendisliği işlemlerini gerçekleştirir, HistGradientBoosting modelini eğitir ve oluşturulan tahminleri tekrar veritabanına kaydeder.
-
-Oluşturulan tahminleri kontrol etmek için:
+Üretilen tahminleri kontrol etmek için:
 
 ```bash
 docker compose exec db psql -U postgres -d smartstock_db -c "SELECT COUNT(*) FROM sales_forecasts;"
 ```
 
-İlk başarılı tahmin üretiminden sonra beklenen sonuç 45500 değeridir.
+İlk başarılı tahmin üretiminden sonra beklenen sonuç: 45500
 
-### 7. Uygulamanın çalıştırılması
+### 7. Uygulamanın başlatılması
 
 ```bash
 docker compose up -d
 ```
 
-Çalışan container'ları kontrol edin:
+Çalışan container'ları kontrol etmek için:
 
 ```bash
 docker compose ps
 ```
 
-PostgreSQL ve Flask container'larının çalışıyor olması gerekir.
-
-Tarayıcı üzerinden aşağıdaki adrese gidin:
+Web uygulaması:
 
 http://127.0.0.1:5000
 
-Uygulama container'ları Docker Desktop üzerinden de görüntülenebilir.
+API çalışma kontrolü:
 
-### 8. Uygulamanın kapatılması ve yeniden başlatılması
+http://127.0.0.1:5000/api/health
 
-Uygulamayı kapatmak için:
+### 8. Uygulamanın durdurulması ve yeniden başlatılması
+
+Container'ları durdurmak ve kaldırmak için:
 
 ```bash
 docker compose down
@@ -460,138 +523,131 @@ Uygulamayı yeniden başlatmak için:
 docker compose up -d
 ```
 
-Veritabanı verileri `postgres_data` isimli Docker volume içerisinde saklanmaktadır.
+PostgreSQL verileri isimlendirilmiş bir Docker volume içerisinde kalıcı olarak saklanmaktadır. Normal yeniden başlatma işlemlerinden sonra geçmiş satış verilerinin tekrar aktarılmasına veya tahminlerin yeniden üretilmesine gerek yoktur.
 
-Uygulama her başlatıldığında tabloların yeniden oluşturulmasına, verilerin tekrar aktarılmasına veya modelin yeniden eğitilmesine gerek yoktur.
+Docker veritabanındaki verileri silmek istemiyorsanız `docker compose down -v` komutunu kullanmayın.
 
-Docker veritabanı volume'ünü ve içerisindeki verileri silmek istemediğiniz sürece `docker compose down -v` komutunu kullanmayın.
-
-Uygulamanın kaynak kodlarında veya kütüphanelerinde değişiklik yapıldığında Docker imajını yeniden oluşturmak için:
+### 9. Kod değişikliklerinden sonra imajın yeniden oluşturulması
 
 ```bash
 docker compose up -d --build
 ```
 
-### Docker Servis Yapılandırması
+### 10. Uygulama loglarının görüntülenmesi
 
-| Servis | Container Portu | Bilgisayar Portu |
-|---|---:|---:|
-| PostgreSQL | 5432 | 5433 |
-| Flask | 5000 | 5000 |
-
-Flask uygulaması Docker ağı üzerinden `db` servis adı ve `5432` portunu kullanarak PostgreSQL veritabanına bağlanmaktadır.
-
-Docker içerisindeki veritabanı lokal PostgreSQL veritabanından bağımsızdır.
-
-Dışarıya açılan iki port da lokal bilgisayar ile sınırlandırılmıştır. Lokal Flask uygulaması ile Docker içerisindeki Flask uygulaması aynı anda 5000 portunda çalıştırılmamalıdır.
-
-Docker kurulumu, veritabanı kurulumu, veri aktarımı, model eğitimi, tahmin üretimi, web uygulaması ve uygulamanın yeniden başlatılması macOS ortamında başarıyla test edilmiştir.
-
-## Uygulama Özellikleri
-
-- Mağaza ve ürün seçimi
-- Tarih aralığı seçimi
-- 91 güne kadar satış tahmini
-- Grafik üzerinden tahminlerin görüntülenmesi
-- Tablo üzerinden günlük tahminlerin incelenmesi
-- Toplam, ortalama, maksimum ve minimum satış tahmini
-- Tahminlerin CSV formatında indirilmesi
-
-Tahmin grafiklerinin oluşturulması için Chart.js kullanılmaktadır. Chart.js kütüphanesinin CDN üzerinden yüklenebilmesi için internet bağlantısı gereklidir.
-
-## API Endpointleri
-
-| Endpoint | HTTP Metodu | Açıklama |
-|---|---|---|
-| /api/health | GET | API durum kontrolü |
-| /api/forecast-period | GET | Tahmin tarih aralığı |
-| /api/stores | GET | Mağazaların listelenmesi |
-| /api/products | GET | Seçilen mağazanın ürünleri |
-| /api/forecasts | GET | Satış tahminlerinin getirilmesi |
-
-Örnek API isteği:
-
-```text
-http://127.0.0.1:5000/api/forecasts?store_id=1&product_id=3&start_date=2018-01-01&end_date=2018-01-10
+```bash
+docker compose logs app
 ```
 
-Bu istek birinci mağazanın üçüncü ürününe ait 10 günlük satış tahminini getirir.
+### Docker Port Yapılandırması
+
+| Servis | Ana Bilgisayar Portu | Container Portu |
+|---|---:|---:|
+| Flask | 5000 | 5000 |
+| PostgreSQL | 5433 | 5432 |
+
+Docker kurulumu macOS üzerinde test edilmiştir.
+
+Lokal Flask uygulaması ile Docker içerisindeki Flask uygulamasını aynı anda 5000 portunda çalıştırmayın.
+
+Web arayüzünde Chart.js kütüphanesi CDN üzerinden kullanılmaktadır. Bu nedenle grafik kütüphanesinin yüklenmesi için internet bağlantısı gerekmektedir.
+
+## REST API Endpointleri
+
+Temel adres:
+
+http://127.0.0.1:5000
+
+| Metot | Endpoint | Açıklama |
+|---|---|---|
+| GET | /api/health | API'nin çalışıp çalışmadığını kontrol eder |
+| GET | /api/forecast-period | Kullanılabilir tahmin dönemini döndürür |
+| GET | /api/stores | Kullanılabilir mağazaları döndürür |
+| GET | /api/products?store_id=1 | Seçilen mağazaya ait ürünleri döndürür |
+| GET | /api/forecasts | Seçilen parametrelere göre tahminleri döndürür |
+
+### Örnek Tahmin İsteği
+
+```text
+GET /api/forecasts?store_id=1&product_id=3&start_date=2018-01-01&end_date=2018-01-10
+```
+
+API üzerinde mağaza ve ürün numaraları, tarih formatları, tarih aralıkları ve kullanılabilir tahmin dönemi kontrol edilmektedir.
+
+Geçerli isteklerde tahmin sonuçları JSON formatında döndürülmektedir.
+
+Geçersiz isteklerde uygun HTTP durum kodu ve hata mesajı döndürülmektedir.
 
 ## Postman ile API Testleri
 
-REST API, Postman kullanılarak web arayüzünden bağımsız olarak test edilmiştir.
+REST API, web arayüzünden bağımsız olarak Postman kullanılarak test edilmiştir.
 
-Proje kapsamında 5 pozitif ve 4 negatif olmak üzere toplam 9 test senaryosu hazırlanmıştır.
+Hem başarılı hem de geçersiz istekler için testler oluşturulmuştur.
 
-HTTP durum kodlarının, döndürülen verilerin, mağaza ve ürün numaralarının, tahmin tarihlerinin, tahmin değerlerinin ve hata mesajlarının doğrulanması için otomatik test kodları oluşturulmuştur.
+Postman koleksiyonu GitHub deposuna eklenmiştir:
+
+[SmartStock Postman Koleksiyonu](postman/SmartStock.postman_collection.json)
 
 ### Test Senaryoları
 
 | Test | Beklenen HTTP Durum Kodu | Kontrol Sayısı |
 |---|---:|---:|
-| API durum kontrolü | 200 | 2 |
-| Tahmin dönemi | 200 | 3 |
-| Mağazaların getirilmesi | 200 | 3 |
-| Ürünlerin getirilmesi | 200 | 3 |
-| Satış tahminlerinin getirilmesi | 200 | 7 |
-| Geçersiz mağaza numarası | 400 | 2 |
-| Geçersiz ürün numarası | 400 | 2 |
-| Geçersiz tarih sıralaması | 400 | 2 |
-| Tahmin dönemi dışındaki tarih | 400 | 2 |
-| Toplam | | 26 |
+| Health Check | 200 | 2 |
+| Forecast Period | 200 | 3 |
+| Get Stores | 200 | 3 |
+| Get Products | 200 | 3 |
+| Get Forecasts | 200 | 7 |
+| Invalid Store | 400 | 2 |
+| Invalid Product | 400 | 2 |
+| Invalid Date Range | 400 | 2 |
+| Out of Range Date | 400 | 2 |
 
-Pozitif testlerde geçerli API isteklerinin beklenen verileri döndürmesi kontrol edilmektedir.
+### Test Kapsamı
 
-Negatif testlerde hatalı parametrelerin API tarafından reddedilmesi ve uygun hata mesajlarının döndürülmesi kontrol edilmektedir.
-
-Negatif testlerde HTTP 400 durum kodunun alınması beklenen bir sonuçtur. Otomatik kontroller başarılı olduğu sürece bu durum testin başarısız olduğu anlamına gelmez.
+- HTTP durum kodları
+- JSON cevap yapısı
+- Mağaza ve ürün listeleri
+- Tahmin dönemi
+- Döndürülen tahmin sayısı
+- Tahmin tarihleri
+- Tahmin değerlerinin negatif olmaması
+- Geçersiz istek parametreleri
+- Hata mesajları
 
 ### Postman Testlerinin Çalıştırılması
 
-1. Uygulamayı Docker Compose veya lokal kurulum yöntemi ile başlatın.
+1. Flask uygulamasını lokal ortamda veya Docker ile başlatın.
 2. Postman uygulamasını açın.
-3. Import seçeneğine tıklayın.
-4. `postman/SmartStock.postman_collection.json` dosyasını içe aktarın.
-5. SmartStock koleksiyonunu seçin.
-6. Collection Runner ekranını açın.
-7. Dokuz isteğin tamamını seçerek koleksiyonu çalıştırın.
+3. `postman/SmartStock.postman_collection.json` dosyasını içe aktarın.
+4. SmartStock koleksiyonunu seçin.
+5. Collection Runner bölümünü açın.
+6. Tüm istekleri çalıştırın.
 
-API aşağıdaki adreste çalışıyor olmalıdır:
+Beklenen sonuçlar:
 
-http://127.0.0.1:5000
-
-Postman koleksiyon dosyası proje içerisinde aşağıdaki konumda bulunmaktadır:
-
-```text
-postman/SmartStock.postman_collection.json
-```
-
-Koleksiyon dosyası API isteklerini, sorgu parametrelerini ve otomatik test kodlarını içermektedir.
-
-### Beklenen Test Sonuçları
-
-- Toplam API test senaryosu: 9
+- Toplam istek sayısı: 9
 - Pozitif test senaryosu: 5
 - Negatif test senaryosu: 4
-- Toplam otomatik kontrol: 26
-- Beklenen başarılı kontrol: 26
-- Beklenen başarısız kontrol: 0
-- Beklenen başarı oranı: %100
+- Toplam kontrol sayısı: 26
+- Başarılı kontrol sayısı: 26
+- Başarısız kontrol sayısı: 0
 
-Testler mevcut veri setine, mağaza ve ürün sayılarına ve tahmin dönemine göre hazırlanmıştır. Bu bilgiler değiştiğinde ilgili testlerin beklenen değerleri de güncellenmelidir.
+Bu testler API'nin çalışma durumunu ve istek doğrulama işlemlerini kontrol etmektedir. Makine öğrenmesi modelinin tahmin performansı regresyon metrikleri kullanılarak ayrı olarak değerlendirilmektedir.
 
 ## Gelecekte Yapılabilecek Geliştirmeler
 
-- Farklı veri setlerinin desteklenmesi
-- Farklı mağaza ve ürün sayılarına uyum sağlanması
-- Eğitim ve test tarihlerinin dinamik olarak belirlenmesi
-- Tahmin süresinin 6 ay veya 1 yıla çıkarılması
-- Yeni satış verileri geldikçe modelin otomatik güncellenmesi
+- Dinamik tahmin sürelerinin desteklenmesi.
+- Altı aylık ve bir yıllık satış tahminlerinin üretilmesi.
+- Yeni eklenen mağaza ve ürünlerin desteklenmesi.
+- Yeni geçmiş satış verileri ile modellerin otomatik güncellenmesi.
+- Veritabanı kısıtlamalarının ve ilişkilerinin geliştirilmesi.
+- Kullanıcı kimlik doğrulama ve yetkilendirme işlemlerinin eklenmesi.
+- Model izleme ve dağıtım süreçlerinin geliştirilmesi.
 
 ## Geliştirici
 
 Enes Cebeci
 
-Biruni Üniversitesi – Yazılım Mühendisliği
+Yazılım Mühendisliği Öğrencisi
 
-Veritabanı Yönetim Sistemleri Dersi Projesi
+Biruni Üniversitesi
