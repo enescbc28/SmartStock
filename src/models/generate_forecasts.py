@@ -112,6 +112,10 @@ if __name__ == "__main__":
         if dataset_id is None:
             raise ValueError("Veri seti datasets tablosunda bulunamadı.")
 
+        forecast_results = forecast_results.rename(
+            columns={"sale_date": "forecast_date"}
+        )
+
         with engine.begin() as connection:
             model_run_result = connection.execute(text("""
                 INSERT INTO model_runs (
@@ -145,23 +149,18 @@ if __name__ == "__main__":
 
             model_run_id = model_run_result.scalar_one()
 
-        forecast_results = forecast_results.rename(
-            columns={"sale_date": "forecast_date"}
-        )
+            forecast_results["model_run_id"] = model_run_id
 
-        forecast_results["model_run_id"] = model_run_id
+            records = forecast_results[
+                [
+                    "model_run_id",
+                    "store_id",
+                    "product_id",
+                    "forecast_date",
+                    "predicted_quantity"
+                ]
+            ].to_dict(orient="records")
 
-        records = forecast_results[
-            [
-                "model_run_id",
-                "store_id",
-                "product_id",
-                "forecast_date",
-                "predicted_quantity"
-            ]
-        ].to_dict(orient="records")
-
-        with engine.begin() as connection:
             connection.execute(text("""
                 INSERT INTO sales_forecasts (
                     model_run_id,
